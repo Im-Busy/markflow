@@ -1,0 +1,54 @@
+[project]
+name = "markflow"
+version = "0.1.0"
+description = "Smart batch PDF-to-Markdown converter with 6-tool routing"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    # CLI
+    "click>=8.1.0",
+    # Data models
+    "pydantic>=2.12.0",
+    # PDF reading
+    "pypdf>=6.11.0",
+    "pdfplumber>=0.11.0",
+    # Logging
+    "loguru>=0.7.0",
+    # Utilities
+    "python-dotenv>=1.2.0",
+    "pyyaml>=6.0.0",
+    "tqdm>=4.67.0",
+    "rich>=13.0.0",
+    "markitdown>=0.1.5",
+    "docling>=2.93.0",
+    "python-pptx>=1.0.2",
+    "marker-pdf[full]>=1.10.2",
+    "paddleocr>=3.5.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.0",
+    "mypy>=1.0.0",
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+ignore = ["F841"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_return_any = false
+ignore_missing_imports = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"

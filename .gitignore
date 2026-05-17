@@ -1,0 +1,43 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Cloned tools for testing
+tools_test/
+
+# Project outputs
+outputs/
+logs/
+
+# Test artifacts
+test_pdfs/*.png
+test_pdfs/rendered/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Progress tracking (keep structure, ignore auto-generated)
+progress_docs/handovers/
+progress_docs/current.md
+
+# Environment
+.env
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+
+# Test PDFs (large binaries, not source)
+test_pdfs/
