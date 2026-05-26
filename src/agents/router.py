@@ -52,11 +52,11 @@ class Router:
 
     def _decide_scan(self, scout: ScoutReport) -> RouteDecision:
         pages = max(scout.pages, 1)
-        tool = ToolName.MARKER
-        fallback = ToolName.DOCLING
-        reason = "OCR and structure for scanned documents"
+        tool = ToolName.MINERU
+        fallback = ToolName.PADDLEOCR
+        reason = "Full OCR pipeline for scanned documents"
         params = ToolParams(mode="full_ocr", lang="en")
-        warnings = ["OCR is 100-1000x slower than text extraction"]
+        warnings = ["OCR is 100-1000x slower than text extraction", "MinerU uses ~20s/page on CPU"]
         return self._build_decision(tool, reason, fallback, params, pages, warnings)
 
     def _decide_academic(self, scout: ScoutReport) -> RouteDecision:
@@ -88,9 +88,9 @@ class Router:
     def _decide_slides(self, scout: ScoutReport) -> RouteDecision:
         pages = max(scout.pages, 1)
         return self._build_decision(
+            ToolName.MINERU,
+            "Best for presentation slide extraction",
             ToolName.MARKITDOWN,
-            "Best for slide text extraction",
-            ToolName.OPENDATALOADER,
             ToolParams(extract_images=True),
             pages,
         )

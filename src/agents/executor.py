@@ -35,9 +35,13 @@ class Executor:
             timeout_sec = 300  # default 5 min
 
         try:
-            # Docling uses Python API (CLI doesn't work reliably)
+            # Python API tools (no subprocess)
             if route.tool == ToolName.DOCLING:
                 return self._execute_docling(pdf_path, output_path, timeout_sec)
+            elif route.tool == ToolName.OPENDATALOADER:
+                return self._execute_opendataloader(pdf_path, output_path, timeout_sec)
+            elif route.tool == ToolName.PADDLEOCR:
+                return self._execute_paddleocr(pdf_path, output_path, timeout_sec)
 
             cmd = self._build_command(pdf_path, output_path, route)
             logger.info(f"Running: {' '.join(cmd)}")
@@ -48,7 +52,6 @@ class Executor:
                 capture_output=True,
                 text=True,
                 timeout=timeout_sec,
-                cwd=str(pdf_path.parent),
             )
 
             elapsed = (datetime.now(tz=timezone.utc) - start).total_seconds()
@@ -65,7 +68,20 @@ class Executor:
                     exit_code=result.returncode,
                 )
 
-            output_path = self._post_process(output_path, pdf_path, route.tool)
+            # MinerU output is in a subdirectory with method folder:
+            #   <dir>/<stem>/auto/<stem>.md or <dir>/<stem>/<stem>.md
+            if route.tool == ToolName.MINERU:
+                stem_dir = self._output_dir / pdf_path.stem
+                if stem_dir.exists():
+                    md_files = list(stem_dir.glob("**/*.md"))
+                    if md_files:
+                        content = md_files[0].read_text(encoding="utf-8", errors="replace")
+                        Executor._post_process_text(output_path, pdf_path, ToolName.MINERU, content)
+                        import shutil
+                        shutil.rmtree(stem_dir, ignore_errors=True)
+            else:
+                output_path = self._post_process(output_path, pdf_path, route.tool)
+
             char_count = self._count_chars(output_path)
 
             pages = max(self._estimate_pages(char_count), 1)
@@ -96,7 +112,7 @@ class Executor:
         except Exception as e:
             return self._error_report(route.tool, f"SUBROCESS_ERROR: {e}")
 
-    # ── docling Python API ──────────────────────────────────────────────
+    # ── Python API executors ──────────────────────────────────────────
 
     @staticmethod
     def _execute_docling(
@@ -136,10 +152,116 @@ class Executor:
             exit_code=0,
         )
 
-    # ── command construction ─────────────────────────────────────────────
+    @staticmethod
+    def _execute_opendataloader(
+        pdf_path: Path, output_path: Path, timeout_sec: int
+    ) -> ExecutionReport:
+        """Run opendataloader-pdf via its Python API."""
+        from opendataloader_pdf import convert as odl_convert
+
+        start = datetime.now(tz=timezone.utc)
+
+        try:
+            odl_convert(str(pdf_path), output_dir=str(output_path.parent), format="markdown")
+        except Exception as e:
+            return ExecutionReport(
+                status=AgentStatus.ERROR,
+                tool=ToolName.OPENDATALOADER,
+                output_path=output_path,
+                error=f"OPENDATALOADER_ERROR: {e}",
+            )
+
+        elapsed = (datetime.now(tz=timezone.utc) - start).total_seconds()
+
+        # opendataloader-pdf writes to <output_dir>/<stem>.md
+        odl_output = output_path.parent / f"{pdf_path.stem}.md"
+        if odl_output.exists():
+            content = odl_output.read_text(encoding="utf-8", errors="replace")
+            Executor._post_process_text(output_path, pdf_path, ToolName.OPENDATALOADER, content)
+            odl_output.unlink()
+        else:
+            return ExecutionReport(
+                status=AgentStatus.ERROR,
+                tool=ToolName.OPENDATALOADER,
+                output_path=output_path,
+                error="OPENDATALOADER: no output produced",
+            )
+
+        char_count = Executor._count_chars(output_path)
+        pages = max(Executor._estimate_pages(char_count), 1)
+        pps = round(pages / max(elapsed, 0.001), 2)
+
+        return ExecutionReport(
+            status=AgentStatus.SUCCESS,
+            tool=ToolName.OPENDATALOADER,
+            output_path=output_path,
+            char_count=char_count,
+            processing_time_sec=round(elapsed, 2),
+            actual_pps=pps,
+            exit_code=0,
+        )
 
     @staticmethod
-    def _build_command(pdf_path: Path, output_path: Path, route: RouteDecision) -> list[str]:
+    def _execute_paddleocr(
+        pdf_path: Path, output_path: Path, timeout_sec: int
+    ) -> ExecutionReport:
+        """Run PaddleOCR via its Python API (OCR engine)."""
+        import os
+
+        os.environ["FLAGS_enable_pir_api"] = "0"
+        os.environ.setdefault("FLAGS_use_mkldnn", "0")
+        os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
+
+        start = datetime.now(tz=timezone.utc)
+
+        try:
+            from paddleocr import PaddleOCR
+
+            ocr = PaddleOCR(
+                lang="en",
+                use_doc_orientation_classify=False,
+                use_doc_unwarping=False,
+                use_textline_orientation=False,
+            )
+            results = list(ocr.predict(str(pdf_path)))
+            lines: list[str] = []
+            for page_result in results:
+                if isinstance(page_result, dict) and "rec_texts" in page_result:
+                    for text in page_result["rec_texts"]:
+                        lines.append(text)
+                elif isinstance(page_result, dict) and "text" in page_result:
+                    lines.append(page_result["text"])
+                elif isinstance(page_result, str):
+                    lines.append(page_result)
+            md = "\n\n".join(lines)
+        except Exception as e:
+            return ExecutionReport(
+                status=AgentStatus.ERROR,
+                tool=ToolName.PADDLEOCR,
+                output_path=output_path,
+                error=f"PADDLEOCR_ERROR: {e}",
+            )
+
+        elapsed = (datetime.now(tz=timezone.utc) - start).total_seconds()
+
+        Executor._post_process_text(output_path, pdf_path, ToolName.PADDLEOCR, md)
+        char_count = Executor._count_chars(output_path)
+        pages = max(Executor._estimate_pages(char_count), 1)
+        pps = round(pages / max(elapsed, 0.001), 2)
+
+        return ExecutionReport(
+            status=AgentStatus.SUCCESS,
+            tool=ToolName.PADDLEOCR,
+            output_path=output_path,
+            char_count=char_count,
+            processing_time_sec=round(elapsed, 2),
+            actual_pps=pps,
+            exit_code=0,
+        )
+
+    # ── command construction ─────────────────────────────────────────────
+
+    def _build_command(self, pdf_path: Path, output_path: Path, route: RouteDecision) -> list[str]:
         """Build the CLI command for a given tool."""
         tool = route.tool
         params = route.params
@@ -147,14 +269,35 @@ class Executor:
         out_str = str(output_path.resolve())
 
         if tool == ToolName.OPENDATALOADER:
-            return ["markitdown", pdf_str, "-o", out_str]  # opendataloader-pdf uses Python API, CLI falls back to markitdown
+            return ["echo", "opendataloader handled via Python API"]
         elif tool == ToolName.MARKITDOWN:
             return ["markitdown", pdf_str, "-o", out_str]
         elif tool == ToolName.DOCLING:
-            # Handled by _execute_docling, not via subprocess
             return ["echo", "docling handled via Python API"]
         elif tool == ToolName.MARKER:
-            return ["marker", pdf_str, str(output_path.parent), "--output_format", "markdown"]
+            return [
+                "marker_single", pdf_str, "--output_format", "markdown",
+                "--output_dir", str(output_path.parent),
+            ]
+        elif tool == ToolName.MINERU:
+            lang = params.lang if params.lang else "en"
+            cmd = [
+                "mineru", "-p", pdf_str, "-o", str(self._output_dir.resolve()),
+                "-b", "pipeline", "-l", lang,
+            ]
+            if not params.skip_formulas:
+                cmd.extend(["-f", "true"])
+            else:
+                cmd.extend(["-f", "false"])
+            if not params.skip_tables:
+                cmd.extend(["-t", "true"])
+            else:
+                cmd.extend(["-t", "false"])
+            if params.method != "auto":
+                cmd.extend(["-m", params.method])
+            return cmd
+        elif tool == ToolName.PADDLEOCR:
+            return ["echo", "paddleocr handled via Python API"]
         else:
             raise ValueError(f"Unknown tool: {tool}")
 

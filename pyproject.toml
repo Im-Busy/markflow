@@ -24,6 +24,9 @@ dependencies = [
     "python-pptx>=1.0.2",
     "marker-pdf[full]>=1.10.2",
     "paddleocr>=3.5.0",
+    "paddlepaddle>=3.3.0",
+    # mineru installed separately (conflicts with marker-pdf pillow constraint):
+    #   uv pip install mineru albumentations
 ]
 
 [dependency-groups]

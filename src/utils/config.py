@@ -36,8 +36,17 @@ DEFAULT_CONFIG: dict = {
         "markitdown": {"path": None, "pps": 30.38},
         "docling": {"path": None, "pps": 3.44},
         "marker": {"path": None, "pps": 0.14},
+        "mineru": {"path": None, "pps": 0.28},
+        "paddleocr": {"path": None, "pps": 0.05},
     },
-    "memory_heavy_tools": ["marker"],
+    "memory_heavy_tools": ["marker", "mineru", "paddleocr"],
+    # MinerU CPU speed tuning environment variables (set before invoking mineru CLI):
+    #   MINERU_INTRA_OP_NUM_THREADS: ONNX intra-op thread count (default: -1 auto)
+    #   MINERU_INTER_OP_NUM_THREADS: ONNX inter-op thread count (default: -1 auto)
+    #   MINERU_PDF_RENDER_THREADS: PDF render worker concurrency (default: 4)
+    #   MINERU_PROCESSING_WINDOW_SIZE: sliding window for large docs (default: 64)
+    #   MINERU_PDF_RENDER_TIMEOUT: render timeout in seconds (default: 300)
+    #   MINERU_DEVICE_MODE: force device (cpu/cuda/mps/npu/etc), overrides auto-detect
 }
 
 # Tool speed estimates (pages per second) from the student comparison study
@@ -46,14 +55,16 @@ TOOL_PPS: dict[ToolName, float] = {
     ToolName.MARKITDOWN: 30.38,
     ToolName.DOCLING: 3.44,
     ToolName.MARKER: 0.14,
+    ToolName.MINERU: 0.28,
+    ToolName.PADDLEOCR: 0.05,
 }
 
 # Evidence-based routing table from the comparison study
 ROUTING_TABLE: dict[DocType, dict[str, ToolName | list[str]]] = {
     DocType.ACADEMIC: {"primary": ToolName.DOCLING, "fallback": ToolName.MARKER},
     DocType.FINANCIAL: {"primary": ToolName.MARKER, "fallback": ToolName.DOCLING},
-    DocType.SCANNED: {"primary": ToolName.MARKER, "fallback": ToolName.DOCLING},
-    DocType.SLIDES: {"primary": ToolName.MARKITDOWN, "fallback": ToolName.OPENDATALOADER},
+    DocType.SCANNED: {"primary": ToolName.MINERU, "fallback": ToolName.PADDLEOCR},
+    DocType.SLIDES: {"primary": ToolName.MINERU, "fallback": ToolName.MARKITDOWN},
     DocType.GENERAL: {"primary": ToolName.MARKITDOWN, "fallback": ToolName.OPENDATALOADER},
 }
 

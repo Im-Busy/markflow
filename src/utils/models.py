@@ -25,6 +25,8 @@ class ToolName(str, Enum):
     MARKITDOWN = "markitdown"
     DOCLING = "docling"
     MARKER = "marker"
+    MINERU = "mineru"
+    PADDLEOCR = "paddleocr"
 
 
 class AgentStatus(str, Enum):
@@ -76,6 +78,27 @@ class ToolParams(BaseModel):
     extract_images: bool = False
     lang: str = "en"
     fast: bool = False
+    skip_formulas: bool = Field(
+        default=False,
+        description=(
+            "MinerU only: skip formula recognition to save ~13s/page "
+            "(off by default to preserve content)"
+        ),
+    )
+    skip_tables: bool = Field(
+        default=False,
+        description=(
+            "MinerU only: skip table detection to reduce overhead "
+            "(off by default to preserve content)"
+        ),
+    )
+    method: str = Field(
+        default="auto",
+        description=(
+            "MinerU pipeline method: auto, txt (text extraction only, fastest), "
+            "or ocr (full OCR)"
+        ),
+    )
 
 
 class RouteDecision(BaseModel):

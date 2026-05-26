@@ -50,11 +50,22 @@ marker "{pdf}" "{output_dir}" --output_format markdown
 
 **MinerU**:
 ```bash
-mineru process "{pdf}" --output "{md}"
+# Default: preserve all content (formulas + tables)
+mineru -p "{pdf}" -o "{output_dir}" -b pipeline -l en -f true -t true
+
+# Speed-optimized: skip formulas (~13s/page saved), skip tables, text-only method
+mineru -p "{pdf}" -o "{output_dir}" -b pipeline -l en -f false -t false -m txt
+
+# CPU thread tuning via env vars (apply before invocation):
+#   MINERU_INTRA_OP_NUM_THREADS=N   (default: -1 auto)
+#   MINERU_INTER_OP_NUM_THREADS=N   (default: -1 auto)
+#   MINERU_PDF_RENDER_THREADS=N     (default: 4)
 ```
+Speed flags (skip_formulas, skip_tables, method) are opt-in via ToolParams — defaults preserve all content.
 
 **PaddleOCR**:
 ```bash
+# Runs via Python API with FLAGS_enable_pir_api=0 (legacy IR, avoids PIR compiler bug)
 paddleocr --image_dir "{pdf}" --output "{md}" --lang en
 ```
 

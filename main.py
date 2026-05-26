@@ -56,10 +56,12 @@ def tool_check(ctx: click.Context, json_output: bool) -> None:
     config: ProjectConfig = ctx.obj["config"]
 
     tools = {
-        "opendataloader-pdf": {"bin": "markitdown", "import": "markitdown"},
+        "opendataloader-pdf": {"bin": None, "import": "opendataloader_pdf"},
         "markitdown": {"bin": "markitdown", "import": "markitdown"},
         "docling": {"bin": "docling", "import": "docling"},
         "marker": {"bin": "marker", "import": "marker"},
+        "mineru": {"bin": "mineru", "import": "mineru"},
+        "paddleocr": {"bin": None, "import": "paddleocr"},
     }
 
     results: dict[str, dict] = {}
@@ -68,11 +70,13 @@ def tool_check(ctx: click.Context, json_output: bool) -> None:
     for name, info in tools.items():
         status = {"available": True, "binary": True, "importable": True, "errors": []}
 
-        path = config.get_tool_path(name)
-        if not path:
-            status["binary"] = False
-            status["errors"].append(f"Binary '{info['bin']}' not on PATH")
-            all_ok = False
+        bin_name = info.get("bin")
+        if bin_name:
+            path = config.get_tool_path(name)
+            if not path:
+                status["binary"] = False
+                status["errors"].append(f"Binary '{bin_name}' not on PATH")
+                all_ok = False
 
         try:
             __import__(info["import"])
