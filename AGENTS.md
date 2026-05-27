@@ -31,16 +31,17 @@ The agent updates `MEMORY.md` continuously during the session. At session end, t
 
 ## Tool Inventory
 
-The 6 PDF-to-Markdown tools are cloned under `tools_test/` (gitignored from this repo):
+The 6 PDF-to-Markdown tools are cloned under `tools_test/` (gitignored from this repo).
+4 tools work on all platforms; 2 have hardware/platform requirements (see Notes).
 
-| Tool | Repo | License | Key Strength | Speed (pps) |
-|------|------|---------|-------------|-------------|
-| opendataloader-pdf | github.com/opendataloader-project/opendataloader-pdf | Apache 2.0 | Fastest text extraction | 6.73 |
-| MarkItDown | github.com/microsoft/markitdown | MIT | Office-generated PDFs | 30.38 |
-| Docling | github.com/docling-project/docling | MIT | Layout analysis, formulas | 3.44 |
-| Marker | github.com/VikParuchuri/marker | GPL-3.0 | Table structure | 0.14 |
-| MinerU | github.com/opendatalab/MinerU | MinerU OSS | Full OCR pipeline | 0.28 |
-| PaddleOCR | github.com/PaddlePaddle/PaddleOCR | Apache 2.0 | OCR engine | 0.05 |
+| Tool | Repo | License | Key Strength | Speed (pps) | Notes |
+|------|------|---------|-------------|-------------|-------|
+| opendataloader-pdf | github.com/opendataloader-project/opendataloader-pdf | Apache 2.0 | Fastest text extraction | 6.73 | Needs Java |
+| MarkItDown | github.com/microsoft/markitdown | MIT | Office-generated PDFs | 30.38 | Works everywhere |
+| Docling | github.com/docling-project/docling | MIT | Layout analysis, formulas | 3.44 | Works everywhere |
+| Marker | github.com/VikParuchuri/marker | GPL-3.0 | Table structure | 0.14 | **GPU required** for practical use |
+| MinerU | github.com/opendatalab/MinerU | MinerU OSS | Full OCR pipeline | 0.28 | Slower on CPU, fine on GPU |
+| PaddleOCR | github.com/PaddlePaddle/PaddleOCR | Apache 2.0 | OCR engine | 0.05 | **Windows: broken** (PIR bug). Linux/Mac OK |
 
 ## Agent-Centric Workflows — Slash Commands
 
@@ -59,8 +60,8 @@ The 6 PDF-to-Markdown tools are cloned under `tools_test/` (gitignored from this
 |---------|---------------|-------|
 | `/convert` | scouter → router → executor → validator | Convert a single PDF to Markdown |
 | `/batch` | batch controller (all 4 agents) | Batch convert all PDFs in a directory |
-| `/tool-check` | executor (validate only) | Verify all 6 tools are installed and accessible |
-| `/benchmark` | executor (all tools) | Run all 6 tools against test PDFs, collect metrics |
+| `/tool-check` | executor (validate only) | Verify tool availability (4 always-on, 1 GPU, 1 Linux/Mac) |
+| `/benchmark` | executor (all tools) | Run available tools against test PDFs, collect metrics |
 
 ### When to Use Slash Commands vs Direct CLI
 

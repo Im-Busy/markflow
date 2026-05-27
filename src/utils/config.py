@@ -60,6 +60,9 @@ TOOL_PPS: dict[ToolName, float] = {
 }
 
 # Evidence-based routing table from the comparison study
+# Platform caveats:
+#   - Marker: requires GPU for practical throughput (~0.14 pps). Usable on CPU but very slow.
+#   - PaddleOCR: broken on Windows (PaddlePaddle 3.3 PIR compiler bug). Functional on Linux/Mac.
 ROUTING_TABLE: dict[DocType, dict[str, ToolName | list[str]]] = {
     DocType.ACADEMIC: {"primary": ToolName.DOCLING, "fallback": ToolName.MARKER},
     DocType.FINANCIAL: {"primary": ToolName.MARKER, "fallback": ToolName.DOCLING},

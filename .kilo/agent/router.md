@@ -119,7 +119,7 @@ Estimated time = (pages / pps) + 5 (overhead seconds)
 ## Warnings
 - Marker on Apple Silicon: MPS backend bug → CPU-only mode → 2-3x slower than estimated
 - MinerU on CPU-only: Models require significant RAM (~8GB)
-- PaddleOCR: Largest install size, slowest processing
+- PaddleOCR: Largest install size, slowest processing. **Non-functional on Windows** (PaddlePaddle PIR compiler bug).
 
 ## File Location
 `src/agents/router.py`

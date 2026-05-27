@@ -1,6 +1,6 @@
 # Markflow
 
-A smart batch converter that analyzes PDFs and routes them to the optimal conversion tool from a suite of 6 open-source PDF-to-Markdown converters.
+A smart batch converter that analyzes PDFs and routes them to the optimal conversion tool from a suite of 6 open-source PDF-to-Markdown converters (4 deployable everywhere, 2 with hardware/platform requirements).
 
 ## Architecture
 
@@ -18,14 +18,14 @@ A smart batch converter that analyzes PDFs and routes them to the optimal conver
 
 ## Tool Suite
 
-| Tool | Strength | Speed (pps) |
-|------|----------|-------------|
-| **opendataloader-pdf** | Fastest text extraction | 6.73 |
-| **MarkItDown** (Microsoft) | Office-generated PDFs | 30.38 |
-| **Docling** (IBM Research) | Layout analysis, formulas | 3.44 |
-| **Marker** | Table structure | 0.14 |
-| **MinerU** | Full OCR pipeline | 0.28 |
-| **PaddleOCR** (Baidu) | OCR engine | 0.05 |
+| Tool | Strength | Speed (pps) | Notes |
+|------|----------|-------------|-------|
+| **opendataloader-pdf** | Fastest text extraction | 6.73 | Works on all platforms (needs Java) |
+| **MarkItDown** (Microsoft) | Office-generated PDFs | 30.38 | Works on all platforms |
+| **Docling** (IBM Research) | Layout analysis, formulas | 3.44 | Works on all platforms |
+| **Marker** | Table structure | 0.14 | Requires GPU for practical use |
+| **MinerU** | Full OCR pipeline | 0.28 | Works on all platforms (slower on CPU) |
+| **PaddleOCR** (Baidu) | OCR engine | 0.05 | Broken on Windows (PIR compiler bug); Linux/Mac only |
 
 ## Quick Start
 
@@ -49,8 +49,8 @@ uv run main.py benchmark --suite test_pdfs/
 |---------|------------|
 | `/convert <pdf>` | Single PDF conversion with full pipeline |
 | `/batch <dir>` | Batch convert all PDFs in directory |
-| `/tool-check` | Verify all 6 tools installed |
-| `/benchmark` | Run all tools against test suite, collect metrics |
+| `/tool-check` | Verify tool availability (all 6 installable; 4 work on all platforms) |
+| `/benchmark` | Run available tools against test suite, collect metrics |
 
 ## Directory Structure
 

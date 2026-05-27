@@ -1,10 +1,10 @@
 """PDF-to-Markdown Batch Processor — CLI entry point.
 
 Commands:
-    tool-check   Verify all 6 conversion tools are installed
+    tool-check   Verify PDF-to-Markdown tools are installed
     convert      Convert a single PDF with the full agent pipeline
     batch        Batch convert all PDFs in a directory
-    benchmark    Run all 6 tools against test PDFs and compare metrics
+    benchmark    Run available tools against test PDFs and compare metrics
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ console = Console()
 @click.option("--verbose", "-v", is_flag=True, help="Verbose output")
 @click.pass_context
 def cli(ctx: click.Context, config: str | None, verbose: bool) -> None:
-    """PDF-to-Markdown Batch Processor — 6-tool routing pipeline."""
+    """PDF-to-Markdown Batch Processor — multi-tool routing pipeline."""
     if not verbose:
         logger.remove()
         logger.add(sys.stderr, level="INFO")
@@ -52,7 +52,7 @@ def cli(ctx: click.Context, config: str | None, verbose: bool) -> None:
 @click.option("--json-output", is_flag=True, help="Output as JSON")
 @click.pass_context
 def tool_check(ctx: click.Context, json_output: bool) -> None:
-    """Verify all 6 PDF-to-Markdown tools are installed and accessible."""
+    """Verify PDF-to-Markdown tools are installed and accessible."""
     config: ProjectConfig = ctx.obj["config"]
 
     tools = {
@@ -106,7 +106,7 @@ def tool_check(ctx: click.Context, json_output: bool) -> None:
         console.print(table)
 
         if all_ok:
-            console.print("\n[green]All 6 tools available.[/]")
+            console.print("\n[green]All tools available (note: PaddleOCR inference broken on Windows, Marker requires GPU for practical use).[/]")
         else:
             missing = sum(1 for r in results.values() if not r["available"])
             console.print(f"\n[red]{missing} tool(s) missing.[/]")
@@ -296,7 +296,7 @@ def benchmark(
     repeat: int,
     csv_output: str | None,
 ) -> None:
-    """Run all 6 tools against test PDFs and compare metrics."""
+    """Run available tools against test PDFs and compare metrics."""
     suite_path = Path(suite).resolve()
     pdf_files = sorted(suite_path.glob("*.pdf"))
     if not pdf_files:

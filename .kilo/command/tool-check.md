@@ -1,7 +1,7 @@
 # Command: /tool-check — Tool Availability Verification
 
 ## Purpose
-Verify all 6 PDF-to-Markdown tools are installed and accessible from the command line.
+Verify all PDF-to-Markdown tools are installed and accessible from the command line.
 
 ## Usage
 ```
@@ -24,11 +24,11 @@ TOOL CHECK REPORT — {timestamp}
 opendataloader-pdf ..... ✓ (Python 1.2.0, Java 17.0.1)
 MarkItDown ............. ✓ (0.1.5)
 Docling ................ ✓ (2.93.0)
-Marker ................. ✓ (1.10.2) ⚠ MPS backend: CPU-only on Apple Silicon
+Marker ................. ✓ (1.10.2) ⚠ GPU required for practical use
 MinerU ................. ✓ (3.1.0)
-PaddleOCR .............. ✓ (3.x)
+PaddleOCR .............. ✓ (3.x) ⚠ Broken on Windows (PIR compiler bug)
 
-All 6 tools available.
+All tools installable. 4/6 fully deployable on all platforms.
 ```
 
 If any tool fails:

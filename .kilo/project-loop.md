@@ -50,7 +50,8 @@ After every completed phase or significant experiment, evaluate the evidence aga
 ## CONCLUDE — Sufficient Evidence for a Decision
 
 ### CONCLUDE: DEPLOY
-- All 6 tools accessible from CLI with >95% success rate on text-layer PDFs
+- All deployable tools accessible from CLI with >95% success rate on text-layer PDFs
+- Note: PaddleOCR excluded on Windows; Marker requires GPU for practical throughput
 - Quality gates pass: char retention >0.7, structure score >=2, no catastrophic errors
 - Batch processing stable for >50 PDFs without memory leaks
 - **Action:** Deploy as pip-installable package, freeze API, write docs

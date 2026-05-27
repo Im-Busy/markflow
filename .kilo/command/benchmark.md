@@ -1,7 +1,7 @@
 # Command: /benchmark — Multi-Tool Comparison
 
 ## Purpose
-Run all 6 PDF-to-Markdown tools against a test PDF suite and collect comparative metrics.
+Run available PDF-to-Markdown tools against a test PDF suite and collect comparative metrics.
 
 ## Usage
 ```
@@ -21,7 +21,7 @@ The `test_pdfs/` directory should contain representative PDFs for each of the 5 
 ## Execution
 For each PDF in the suite:
 1. Run Scouter to determine PDF type and characteristics
-2. Run ALL 6 tools (not just the Router-selected one)
+2. Run ALL tools (not just the Router-selected one) — excludes PaddleOCR on Windows, Marker on CPU-only systems
 3. Run Validator on each output
 4. Collect: char count, char retention, structure score, processing time, PPS
 
@@ -47,7 +47,7 @@ Router pick: Docling ✓
 ### Aggregate Summary
 ```
 BENCHMARK SUMMARY — {timestamp}
-Suite: 5 PDFs × 6 tools = 30 conversions
+Suite: 5 PDFs × 4-6 tools (depending on platform) = ~25 conversions
 
 Overall Rankings (avg quality score):
 1. Docling ........... 4.2

@@ -65,7 +65,8 @@ Speed flags (skip_formulas, skip_tables, method) are opt-in via ToolParams — d
 
 **PaddleOCR**:
 ```bash
-# Runs via Python API with FLAGS_enable_pir_api=0 (legacy IR, avoids PIR compiler bug)
+# Runs via Python API with FLAGS_enable_pir_api=0 (legacy IR, avoids PIR compiler bug).
+# NOTE: broken on Windows regardless — PaddlePaddle 3.3 PIR bug prevents inference. Linux/Mac only.
 paddleocr --image_dir "{pdf}" --output "{md}" --lang en
 ```
 
