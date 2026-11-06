@@ -1,74 +1,82 @@
 # Markflow
 
-A smart batch converter that analyzes PDFs and routes them to the optimal conversion tool from a suite of 6 open-source PDF-to-Markdown converters (4 deployable everywhere, 2 with hardware/platform requirements).
-
-## Architecture
-
-```
-[PDF Input] → Scouter → Router → Executor → Validator → [Markdown Output]
-                ↓          ↓         ↓           ↓
-           [Analyze]  [Select]  [Convert]  [Quality Check]
-```
-
-### 4-Agent Pipeline
-1. **Scouter** — Probes PDF text layer, classifies document type, assesses complexity
-2. **Router** — Selects optimal tool based on PDF characteristics using evidence-based decision tree
-3. **Executor** — Runs selected tool with timeout handling and post-processing
-4. **Validator** — Quality-checks output: char retention, structure, readability — triggers fallback if needed
-
-## Tool Suite
-
-| Tool | Strength | Speed (pps) | Notes |
-|------|----------|-------------|-------|
-| **opendataloader-pdf** | Fastest text extraction | 6.73 | Works on all platforms (needs Java) |
-| **MarkItDown** (Microsoft) | Office-generated PDFs | 30.38 | Works on all platforms |
-| **Docling** (IBM Research) | Layout analysis, formulas | 3.44 | Works on all platforms |
-| **Marker** | Table structure | 0.14 | Requires GPU for practical use |
-| **MinerU** | Full OCR pipeline | 0.28 | Works on all platforms (slower on CPU) |
-| **PaddleOCR** (Baidu) | OCR engine | 0.05 | Broken on Windows (PIR compiler bug); Linux/Mac only |
+A PDF-to-Markdown converter for single files and batches. Markflow analyzes
+document type and complexity, chooses among six converter adapters, and
+reports character retention and Markdown structure.
 
 ## Quick Start
 
+Requires Python 3.13+, uv, Poppler's `pdftotext`, and the converter setup below.
+Run from a source checkout:
+
 ```bash
-# Check all tools are installed
+uv sync --locked
+uv run main.py --help
+
+# Inspect converter discovery
 uv run main.py tool-check
 
-# Convert a single PDF
-uv run main.py convert path/to/file.pdf
+# Use your own PDF and a fresh output directory
+uv run main.py convert path/to/file.pdf --tool markitdown --output-dir outputs/review-1
 
-# Batch convert a directory
+# Batch the directory's immediate *.pdf children
 uv run main.py batch path/to/pdf/dir/
 
-# Run benchmark on test suite
-uv run main.py benchmark --suite test_pdfs/
+# Benchmark an explicit tool against your own PDF directory
+uv run main.py benchmark --suite path/to/pdf/dir/ --tool markitdown --repeat 1
 ```
 
-## Slash Commands
+Use your own PDFs; no sample corpus ships with the checkout. Repeat `--tool`
+to select several benchmark converters. Without it, benchmark attempts all six.
 
-| Command | Description |
-|---------|------------|
-| `/convert <pdf>` | Single PDF conversion with full pipeline |
-| `/batch <dir>` | Batch convert all PDFs in directory |
-| `/tool-check` | Verify tool availability (all 6 installable; 4 work on all platforms) |
-| `/benchmark` | Run available tools against test suite, collect metrics |
+## Converters
 
-## Directory Structure
+| Converter / `--tool` value | Invocation | Setup |
+|---|---|---|
+| `opendataloader-pdf` | Python API | Install separately; requires Java. |
+| MarkItDown (Microsoft), `markitdown` | `markitdown` CLI | Declared dependency. |
+| Docling (IBM Research), `docling` | `DocumentConverter` API | Declared dependency; prepare its models/backend. |
+| `marker` | `marker_single` CLI | Declared dependency; check hardware requirements. |
+| `mineru` | `mineru` CLI | Install separately; the dependency file notes a Pillow conflict with Marker. |
+| PaddleOCR (Baidu), `paddleocr` | `PaddleOCR.predict` API | Declared dependencies; prepare OCR models/backend. |
 
-```
-src/agents/     — Scouter, Router, Executor, Validator
-src/pipeline/   — Batch controller, orchestration
-src/utils/      — Config, logging, metrics, Pydantic models
-scripts/        — CLI scripts
-config/         — Tool configs, thresholds, routing rules
-outputs/        — Generated markdown files
-logs/           — Processing logs
-test_pdfs/      — Sample PDFs for benchmarking
-tools_test/     — Cloned tool repos (gitignored)
-```
+Check each converter's requirements and license. `tool-check` reports import
+and CLI discovery; try a small PDF to check actual conversion.
 
-## Requirements
+## Pipeline
 
-- Python >= 3.13
-- uv (package manager)
-- pdftotext (poppler-utils)
-- Java (for opendataloader-pdf)
+[Scouter](src/agents/scouter.py) probes the first page's text and document
+metadata. [Router](src/agents/router.py) selects Docling for academic and
+complex general documents, Marker for financial documents, MinerU for scans
+and slides, and MarkItDown for simple general documents. It also selects a
+fallback. Use `convert --tool` to choose a converter yourself.
+
+[Executor](src/agents/executor.py) writes Markdown with source/tool/date
+frontmatter. [Validator](src/agents/validator.py) reports retention, structure,
+readability issues, and an `ACCEPT`, `RETRY`, or `MANUAL_REVIEW` action. Its
+fixed gates require retention of 0.70 for text-layer PDFs or 0.40 otherwise,
+plus structure of at least 2/5. These checks are heuristics; review the output.
+
+The checkout entry point is [main.py](main.py). Python callers can use
+[BatchController](src/pipeline/batch_controller.py) and the classes under
+`src.agents`; no installed `markflow` command is declared. The files under
+`.kilo/command/` are legacy prompt templates, not supported CLI entry points.
+
+## Limits
+
+- Routing does not check converter readiness. `tool-check` looks for `marker`
+  while execution uses `marker_single`; missing tools do not cause a failing
+  discovery exit code. Historical platform/speed notes are not readiness tests.
+- Retention includes frontmatter and can be misleading with empty baselines.
+  Missing output can bypass fallback; single-file retries are not revalidated,
+  and batch success can survive quality failure. Inspect validation and files.
+- Outputs can overwrite `<source-stem>_<tool>.md`; batch uses `outputs/`.
+  API converters have no enforced timeout; no memory cap or process-tree
+  cleanup is implemented. `--strict` is inactive.
+- JSON config affects timeouts/scheduling; Validator/Router ignore its quality/
+  routing fields. Configured CLI paths affect discovery only. Only MinerU
+  consumes converter parameters (`lang`, `skip_formulas`, `skip_tables`, `method`).
+- Benchmark includes quality-rejected executions and omits failed attempts from
+  aggregates. `TOOL_PPS` contains historical estimates; executor speed uses
+  estimated pages. Legacy helper scripts may run at import or infer successes
+  from old files. Public `tests/` contains scaffolding only.

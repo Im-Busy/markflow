@@ -1,7 +1,7 @@
 [project]
 name = "markflow"
 version = "0.1.0"
-description = "Smart batch PDF-to-Markdown converter with multi-tool routing (6 tools, 4 fully deployable)"
+description = "Source-checkout PDF-to-Markdown CLI and batch pipeline with six converter adapters, heuristic routing, validation checks and fallback attempts"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
